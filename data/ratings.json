@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "id": "2026-12-23-shenanigans-2f1a",
+    "pubName": "Shenanigans",
+    "location": "Liverpool, UK",
+    "latitude": null,
+    "longitude": null,
+    "date": "2026-12-23",
+    "appearance": 9,
+    "taste": 9.5,
+    "drinkingExperience": 9,
+    "price": null,
+    "notes": null,
+    "photo": null
+  }
+]
