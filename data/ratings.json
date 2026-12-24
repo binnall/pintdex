@@ -12,5 +12,19 @@
     "price": null,
     "notes": "Just a great pub and an excellent pint.",
     "photo": null
+  },
+  {
+    "id": "2026-12-23-cavern-club-4051",
+    "pubName": "Cavern Club",
+    "location": "Liverpool, UK",
+    "latitude": 53.406272,
+    "longitude": -2.9879,
+    "date": "2026-12-23",
+    "appearance": 7,
+    "taste": 8,
+    "drinkingExperience": 9.5,
+    "price": 5.8,
+    "notes": "Plastic glass lets it down, but one of the best atmospheres for a pint.",
+    "photo": null
   }
 ]
