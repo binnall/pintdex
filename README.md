@@ -19,7 +19,7 @@ There are no forms in the app. Ask Claude, with this repository connected:
 
 Claude follows [CLAUDE.md](CLAUDE.md): it checks the details, asks about anything missing, validates the file and commits it. The site usually updates within a couple of minutes. Reopen or refresh it to see the change.
 
-Each pint needs a pub, a location, a date and three scores from 0 to 10 in steps of 0.5. Price, notes, coordinates and a photo are optional. A pub needs coordinates to appear on the map.
+Each pint needs a pub, a location, a date and three scores from 0 to 10 in steps of 0.5. Price, notes and a photo are optional. Claude checks each new pub and looks up its coordinates so it appears on the map.
 
 ## How the figures work
 

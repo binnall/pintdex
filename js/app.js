@@ -684,12 +684,12 @@
     }
     const missing = unplaced.length ? `<section class="unplaced">
         <h2>Not on the map</h2>
-        <p class="muted">${unplaced.length === 1 ? 'This pub has' : 'These pubs have'} no coordinates yet. Give them to Claude to add a pin.</p>
+        <p class="muted">${unplaced.length === 1 ? 'This pub has' : 'These pubs have'} no coordinates yet. Ask Claude to look them up.</p>
         <ul>${unplaced.map((p) => `<li><a href="${esc(pubLink(p.key))}">${esc(p.name)}, ${esc(p.location)} <b>${formatScore(p.average)}</b></a></li>`).join('')}</ul>
       </section>` : '';
     main.innerHTML = `<h1>Map</h1>${placed.length
       ? '<div class="map" role="region" aria-label="Map of visited pubs"></div>'
-      : emptyState('No pins yet', 'None of your pubs have coordinates.')}${missing}`;
+      : emptyState('No pins yet', 'None of your pubs have coordinates yet. Ask Claude to look them up.')}${missing}`;
     if (!placed.length) return;
 
     const box = main.querySelector('.map');
