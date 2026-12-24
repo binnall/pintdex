@@ -323,17 +323,25 @@
     const outline = 'M14 6h92c3 46 1 74-7 105-7 27-9 55-9 83H30c0-28-2-56-9-83C13 80 11 52 14 6z';
     const level = 194 - (score / 10) * 182;
     const pour = score > 0
-      ? `<g clip-path="url(#${id})"><g class="pour">
-           <rect x="0" y="${level}" width="120" height="200" class="stout"/>
-           <rect x="0" y="${level}" width="120" height="24" class="head"/>
+      ? `<linearGradient id="${id}-stout">
+           <stop offset="0.08" class="stout-edge"/><stop offset="0.35" class="stout"/>
+           <stop offset="0.65" class="stout"/><stop offset="0.92" class="stout-edge"/>
+         </linearGradient>
+         <linearGradient id="${id}-surge" x2="0" y2="1">
+           <stop offset="0" class="surge"/><stop offset="1" class="surge" stop-opacity="0"/>
+         </linearGradient>
+         <g clip-path="url(#${id})"><g class="pour">
+           <rect y="${level + 10}" width="120" height="200" fill="url(#${id}-stout)"/>
+           <rect y="${level + 22}" width="120" height="64" fill="url(#${id}-surge)" class="settle"/>
+           <path d="M0 ${level + 4}Q60 ${level - 5} 120 ${level + 4}V${level + 25}H0z" class="head"/>
          </g></g>`
       : '';
-    return `<svg class="glass ${className || ''}" viewBox="0 0 120 200" aria-hidden="true">
+    return `<svg class="glass ${className || ''}" viewBox="9 3 102 194" aria-hidden="true">
       <clipPath id="${id}"><path d="${outline}"/></clipPath>
       ${pour}<path d="${outline}" class="outline"/></svg>`;
   }
 
-  const bars = (scores) => `<dl class="bars">${CATEGORIES.map(({ key, label }) => `
+  const bars = (scores, className) => `<dl class="bars ${className || ''}">${CATEGORIES.map(({ key, label }) => `
     <div><dt>${label}</dt><dd>${formatScore(scores[key])}</dd>
       <span class="bar" aria-hidden="true"><i style="width:${scores[key] * 10}%"></i></span>
     </div>`).join('')}</dl>`;
@@ -341,8 +349,18 @@
   const bigScore = (value, className) =>
     `<p class="score ${className || ''}">${formatScore(value)}<span class="sr"> out of 10</span></p>`;
 
-  const pintCount = (n) =>
-    `<span class="count${n === 1 ? ' single' : ''}">${plural(n, 'pint')}</span>`;
+  const pintCount = (n) => `<span class="count">${plural(n, 'pint')}</span>`;
+
+  /** The filled glass, its score and the category averages behind it. */
+  const hero = (summary, label, className) => `<section class="hero">
+    ${glass(summary.average, className)}
+    <div class="hero-score">${bigScore(summary.average, 'giant')}<p>${label}</p></div>
+    <div class="hero-categories"><h2>Category averages</h2>${bars(summary.averages)}</div>
+  </section>`;
+
+  /** A row of figures: [label, value, optional note]. */
+  const totals = (items) => `<dl class="totals">${items.map(([label, value, note]) => `
+    <div><dt>${label}</dt><dd>${value}</dd>${note ? `<dd class="note">${note}</dd>` : ''}</div>`).join('')}</dl>`;
 
   function pintCard(r, { linked = true } = {}) {
     const photo = r.photo && safePhoto(r.photo);
@@ -355,8 +373,8 @@
         <div><h3>${title}</h3><p class="muted">${detail}${detail && price ? ' · ' : ''}${price}</p></div>
         ${bigScore(r.overall)}
       </div>
-      ${bars(r)}
       ${r.notes ? `<p class="notes">${esc(r.notes)}</p>` : ''}
+      ${bars(r, 'compact')}
     </li>`;
   }
 
@@ -371,7 +389,7 @@
   ).join('');
 
   const select = (name, label, list, selected) =>
-    `<label class="field"><span>${label}</span><select name="${name}">${options(list, selected)}</select></label>`;
+    `<label class="field"><span class="sr">${label}</span><select name="${name}">${options(list, selected)}</select></label>`;
 
   const locationOptions = (items) =>
     [['', 'All locations']].concat(listLocations(items).map((l) => [l.key, l.label]));
@@ -394,7 +412,7 @@
     <div class="section-head"><h2>Rating trend</h2>
       ${ratings.length > 1 ? `<ul class="legend"><li class="key-dot">Each pint</li><li class="key-line">Average of last ${ROLLING_WINDOW}</li></ul>` : ''}
     </div>
-    ${ratings.length > 1 ? '<div class="chart"></div>' : '<p class="muted">The trend starts with your second pint.</p>'}
+    ${ratings.length > 1 ? '<div class="chart"></div>' : '<p class="muted">The trend starts with the second pint.</p>'}
   </section>`;
 
   function mountTrend(ratings) {
@@ -500,53 +518,39 @@
       return;
     }
     const all = summarise(state.ratings);
-    const ranked = rankPubs(state.pubs);
-    const topPub = ranked[0].pub;
+    const topThree = rankPubs(state.pubs).slice(0, 3);
     const recent = state.ratings.slice().sort(byNewest).slice(0, 3);
+    const best = all.best;
+    const priceNote = all.pricedCount === all.count ? ''
+      : all.pricedCount ? `from ${plural(all.pricedCount, 'priced pint')}` : 'no prices yet';
 
     main.innerHTML = `
       <h1 class="tagline">Every pint. Every pub. Every score.</h1>
-      <section class="hero">
-        ${glass(all.average, 'settling')}
-        <div class="hero-score">
-          ${bigScore(all.average, 'giant')}
-          <p>Overall average</p>
-        </div>
-        <dl class="totals">
-          <div><dt>${all.count === 1 ? 'Pint' : 'Pints'} rated</dt><dd>${all.count}</dd></div>
-          <div><dt>${state.pubs.length === 1 ? 'Pub' : 'Pubs'} visited</dt><dd>${state.pubs.length}</dd></div>
-          <div><dt>Average price</dt><dd>${formatPrice(all.averagePrice)}</dd>
-            ${all.pricedCount < all.count ? `<span class="muted">${all.pricedCount ? `from ${plural(all.pricedCount, 'priced pint')}` : 'no prices yet'}</span>` : ''}</div>
-        </dl>
-      </section>
+      ${hero(all, 'Overall average', 'settling')}
+      ${totals([
+        [all.count === 1 ? 'Pint rated' : 'Pints rated', all.count],
+        [state.pubs.length === 1 ? 'Pub visited' : 'Pubs visited', state.pubs.length],
+        ['Average price', formatPrice(all.averagePrice), priceNote]
+      ])}
 
       <div class="pair">
-        <a class="card best" href="${esc(pubLink(all.best.pubKey))}">
+        <a class="card best" href="${esc(pubLink(best.pubKey))}">
           <h2>Highest-rated pint</h2>
-          <div><p class="name">${esc(all.best.pubName)}</p>
-            <p class="muted">${esc(all.best.location)}<br>${formatDate(all.best.date)}</p></div>
-          ${bigScore(all.best.overall)}
+          <div class="best-pint">
+            ${glass(best.overall)}
+            <div>${bigScore(best.overall)}
+              <p class="name">${esc(best.pubName)}</p>
+              <p class="muted">${esc(best.location)}<br>${formatDate(best.date)}</p></div>
+          </div>
+          ${best.notes ? `<p class="notes">${esc(best.notes)}</p>` : ''}
         </a>
-        <a class="card best" href="${esc(pubLink(topPub.key))}">
-          <h2>Highest-rated pub</h2>
-          <div><p class="name">${esc(topPub.name)}</p>
-            <p class="muted">${esc(topPub.location)}<br>${pintCount(topPub.count)}</p></div>
-          ${bigScore(topPub.average)}
-        </a>
-      </div>
-
-      <div class="pair">
         <section class="card">
           <div class="section-head"><h2>Top three pubs</h2><a href="#/leaderboard">Leaderboard</a></div>
-          <ol class="podium">${ranked.slice(0, 3).map(({ pub, rank }) => `
+          <ol class="podium">${topThree.map(({ pub, rank }) => `
             <li><a href="${esc(pubLink(pub.key))}">
               <span class="rank">${rank}</span>
-              <span><span class="name">${esc(pub.name)}</span><span class="muted">${esc(pub.location)} · ${pintCount(pub.count)}</span></span>
+              <span><span class="name">${esc(pub.name)}</span><span class="muted">${esc(pub.location)} · ${pintCount(pub.count)}</span>${rank === 1 ? '<span class="top">Highest-rated pub</span>' : ''}</span>
               ${bigScore(pub.average)}</a></li>`).join('')}</ol>
-        </section>
-        <section class="card">
-          <div class="section-head"><h2>Category averages</h2></div>
-          ${bars(all.averages)}
         </section>
       </div>
 
@@ -591,7 +595,7 @@
         ${select('location', 'Location', locationOptions(state.pubs), filters.location)}
       </div>
       <p class="result-note" role="status"></p>
-      <ol class="board"></ol>`;
+      <ol class="board card"></ol>`;
 
     bindFilters(filters, () => {
       const ranked = rankPubs(state.pubs, filters);
@@ -599,12 +603,12 @@
         [plural(ranked.length, 'pub') + '.', SORT_NOTES[filters.sort]].join(' ').trim();
       main.querySelector('.board').innerHTML = ranked.map(({ pub, rank }) => {
         const figure = sortFigure(pub, filters.sort);
-        return `<li><a class="card row${rank === null ? ' unranked' : ''}" href="${esc(pubLink(pub.key))}">
-          <span class="rank">${rank === null ? '<span aria-label="Unranked">–</span>' : rank}</span>
+        return `<li><a class="row${rank === null ? ' unranked' : ''}" href="${esc(pubLink(pub.key))}">
+          <span class="rank">${rank === null ? '<span aria-hidden="true">–</span><span class="sr">Unranked</span>' : rank}</span>
           <div class="who"><h2 class="name">${esc(pub.name)}</h2>
-            <p class="muted">${esc(pub.location)}</p>
-            <p>${pintCount(pub.count)}${figure ? `<span class="figure">${figure}</span>` : ''}</p></div>
-          ${bars(pub.averages)}
+            <p class="muted">${esc(pub.location)} · ${pintCount(pub.count)}</p>
+            ${figure ? `<p class="figure">${figure}</p>` : ''}</div>
+          ${bars(pub.averages, 'compact')}
           ${bigScore(pub.average)}</a></li>`;
       }).join('');
     });
@@ -620,13 +624,14 @@
     }
     main.innerHTML = `<h1>Pint history</h1>
       <div class="filters">
-        <label class="field search"><span>Search</span>
-          <input type="search" name="search" placeholder="Pub, place or notes" value="${esc(filters.search)}" autocomplete="off"></label>
+        <label class="field search"><span class="sr">Search</span>
+          <input type="search" name="search" placeholder="Search pubs, places or notes" value="${esc(filters.search)}" autocomplete="off"></label>
         ${select('location', 'Location', locationOptions(state.ratings), filters.location)}
         ${select('minimum', 'Rating', [[0, 'Any rating'], [9, '9 and up'], [8, '8 and up'], [7, '7 and up'], [5, '5 and up']], filters.minimum)}
         ${select('sort', 'Sort by', sortOptions(PINT_SORTS), filters.sort)}
+        <div class="found"><p class="result-note" role="status"></p>
+          <button type="button" class="text-button" data-action="clear" hidden>Clear filters</button></div>
       </div>
-      <p class="result-note" role="status"></p>
       <div class="results"></div>`;
 
     bindFilters(filters, () => {
@@ -634,6 +639,9 @@
       main.querySelector('.result-note').textContent = found.length === state.ratings.length
         ? plural(found.length, 'pint')
         : `${found.length} of ${plural(state.ratings.length, 'pint')}`;
+      // With no matches the empty state has its own button.
+      main.querySelector('.found button').hidden =
+        !found.length || !(filters.search || filters.location || filters.minimum);
       main.querySelector('.results').innerHTML = found.length
         ? `<ul class="pints">${found.map((r) => pintCard(r)).join('')}</ul>`
         : emptyState('No pints match', 'Try a different search or a wider filter.',
@@ -652,22 +660,16 @@
     }
     document.title = pub.name + ' · Pintdex';
     main.innerHTML = `
-      <a class="back" href="#/leaderboard">All pubs</a>
-      <section class="profile">
-        <div><h1>${esc(pub.name)}</h1><p class="muted">${esc(pub.location)}</p></div>
-        ${bigScore(pub.average, 'giant')}
-      </section>
-      <dl class="totals card">
-        <div><dt>${pub.visits === 1 ? 'Visit' : 'Visits'}</dt><dd>${pub.visits}</dd></div>
-        <div><dt>${pub.count === 1 ? 'Pint' : 'Pints'}</dt><dd>${pub.count}</dd></div>
-        <div><dt>Highest</dt><dd>${formatScore(pub.highest)}</dd></div>
-        <div><dt>Lowest</dt><dd>${formatScore(pub.lowest)}</dd></div>
-        <div><dt>Average price</dt><dd>${formatPrice(pub.averagePrice)}</dd></div>
-      </dl>
-      <div class="pair">
-        <section class="card"><div class="section-head"><h2>Category averages</h2></div>${bars(pub.averages)}</section>
-        ${trendSection(pub.ratings)}
-      </div>
+      <a class="back" href="#/leaderboard"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9H3M8 4L3 9l5 5"/></svg>All pubs</a>
+      <header class="profile"><h1>${esc(pub.name)}</h1><p class="muted">${esc(pub.location)}</p></header>
+      ${hero(pub, pub.count === 1 ? 'From one pint' : `Average of ${plural(pub.count, 'pint')}`)}
+      ${totals([
+        [pub.visits === 1 ? 'Visit' : 'Visits', pub.visits],
+        ['Highest', formatScore(pub.highest)],
+        ['Lowest', formatScore(pub.lowest)],
+        ['Average price', formatPrice(pub.averagePrice)]
+      ])}
+      ${trendSection(pub.ratings)}
       <section><div class="section-head"><h2>Rating history</h2></div>
         <ul class="pints">${pub.ratings.map((r) => pintCard(r, { linked: false })).join('')}</ul></section>`;
     mountTrend(pub.ratings);
@@ -682,14 +684,19 @@
       main.innerHTML = `<h1>Map</h1>${noPints('Nowhere to pin yet', 'Pubs with coordinates appear on the map. Tell Claude, for example:')}`;
       return;
     }
-    const missing = unplaced.length ? `<section class="unplaced">
+    const pubRows = (pubs) => `<ul>${pubs.map((p) => `<li><a href="${esc(pubLink(p.key))}">
+      <span><span class="name">${esc(p.name)}</span><span class="muted">${esc(p.location)}</span></span>
+      ${bigScore(p.average)}</a></li>`).join('')}</ul>`;
+    const listed = placed.length ? `<section class="places">
+        <h2>On the map</h2>${pubRows(placed.slice().sort(byRating))}</section>` : '';
+    const missing = unplaced.length ? `<section class="places">
         <h2>Not on the map</h2>
         <p class="muted">${unplaced.length === 1 ? 'This pub has' : 'These pubs have'} no coordinates yet. Ask Claude to look them up.</p>
-        <ul>${unplaced.map((p) => `<li><a href="${esc(pubLink(p.key))}">${esc(p.name)}, ${esc(p.location)} <b>${formatScore(p.average)}</b></a></li>`).join('')}</ul>
+        ${pubRows(unplaced)}
       </section>` : '';
     main.innerHTML = `<h1>Map</h1>${placed.length
       ? '<div class="map" role="region" aria-label="Map of visited pubs"></div>'
-      : emptyState('No pins yet', 'None of your pubs have coordinates yet. Ask Claude to look them up.')}${missing}`;
+      : emptyState('No pins yet', 'None of your pubs have coordinates yet. Ask Claude to look them up.')}${listed}${missing}`;
     if (!placed.length) return;
 
     const box = main.querySelector('.map');
@@ -697,7 +704,8 @@
       box.outerHTML = '<p class="notice">The map couldn’t load. Check your connection and refresh.</p>';
       return;
     }
-    const map = L.map(box, { scrollWheelZoom: false });
+    const map = L.map(box, { scrollWheelZoom: false, zoomControl: false });
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
     cleanUp.push(() => map.remove());
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -707,27 +715,64 @@
     map.on('focus click', () => map.scrollWheelZoom.enable());
     map.on('blur', () => map.scrollWheelZoom.disable());
 
-    // Markers have no element until the map has a view.
-    map.fitBounds(L.latLngBounds(placed.map((p) => p.coordinates)), { padding: [60, 60], maxZoom: 15 });
+    // Markers have no element until the map has a view. The padding leaves room for their labels.
+    const fit = (pubs, maxZoom) => map.fitBounds(L.latLngBounds(pubs.map((p) => p.coordinates)),
+      { padding: [Math.min(110, box.clientWidth * 0.3), 64], maxZoom });
+    fit(placed, 15);
 
-    placed.forEach((pub) => {
-      const marker = L.marker(pub.coordinates, {
+    const layer = L.layerGroup().addTo(map);
+
+    function addPin(coordinates, html, label, zIndexOffset, open) {
+      const marker = L.marker(coordinates, {
         riseOnHover: true,
-        zIndexOffset: Math.round(pub.average * 100),
-        icon: L.divIcon({
-          className: 'pin',
-          iconSize: null,
-          html: `<div><b>${formatScore(pub.average)}</b><span>${esc(pub.name)}</span></div>`
-        })
-      }).addTo(map).on('click', () => { location.hash = pubLink(pub.key); });
+        zIndexOffset,
+        icon: L.divIcon({ className: 'pin', iconSize: null, html })
+      }).addTo(layer).on('click', open);
       const element = marker.getElement();
       element.setAttribute('role', 'link');
-      element.setAttribute('aria-label',
-        `${pub.name}, average ${formatScore(pub.average)} out of 10. Open profile.`);
-      element.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') location.hash = pubLink(pub.key);
+      element.setAttribute('aria-label', label);
+      element.addEventListener('keydown', (event) => { if (event.key === 'Enter') open(); });
+      return element.firstElementChild;
+    }
+
+    /** Pubs too close to tell apart share a pin, and a label that would cover another is shortened. */
+    function drawPins() {
+      layer.clearLayers();
+      const groups = [];
+      placed.slice().sort(byRating).forEach((pub) => {
+        const at = map.latLngToLayerPoint(pub.coordinates);
+        const near = groups.find((g) => Math.abs(g.at.x - at.x) < 52 && Math.abs(g.at.y - at.y) < 44);
+        if (near) near.pubs.push(pub);
+        else groups.push({ at, pubs: [pub] });
       });
-    });
+
+      const pins = groups.map(({ at, pubs }) => {
+        const [pub] = pubs;
+        if (pubs.length > 1) {
+          const element = addPin(pub.coordinates, `<div class="cluster">${pubs.length} pubs</div>`,
+            `${pubs.length} pubs close together: ${pubs.map((p) => p.name).join(', ')}. Zoom in.`, 2000,
+            () => {
+              if (map.getZoom() < map.getMaxZoom()) fit(pubs, map.getMaxZoom());
+              else main.querySelector('.places').scrollIntoView();
+            });
+          return { at, element };
+        }
+        const element = addPin(pub.coordinates,
+          `<div><b>${formatScore(pub.average)}</b><span>${esc(pub.name)}</span></div>`,
+          `${pub.name}, average ${formatScore(pub.average)} out of 10. Open profile.`,
+          Math.round(pub.average * 100), () => { location.hash = pubLink(pub.key); });
+        return { at, element };
+      });
+
+      const overlaps = (a, b) => Math.abs(a.at.x - b.at.x) < (a.element.offsetWidth + b.element.offsetWidth) / 2 + 4 &&
+        Math.abs(a.at.y - b.at.y) < 44;
+      // Lowest rated first, so the better pub keeps its name.
+      pins.slice().reverse().forEach((pin) => {
+        if (pins.some((other) => other !== pin && overlaps(pin, other))) pin.element.classList.add('short');
+      });
+    }
+    map.on('zoomend', drawPins);
+    drawPins();
   }
 
   /* ---- Routing ---- */
@@ -841,7 +886,7 @@
     if (button.dataset.action === 'clear') {
       Object.assign(state.history, { search: '', location: '', minimum: 0, sort: state.history.sort });
       render();
-      main.querySelector('[name="search"]').focus();
+      main.focus({ preventScroll: true }); // Focusing the search box would open a phone's keyboard.
     }
   });
   // A photo that fails to load is removed rather than left broken.
