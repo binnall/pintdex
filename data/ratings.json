@@ -40,5 +40,19 @@
     "price": 4.4,
     "notes": "Great pint with great people.",
     "photo": null
+  },
+  {
+    "id": "2026-12-24-the-pheasant-946b",
+    "pubName": "The Pheasant",
+    "location": "Wellington, UK",
+    "latitude": 52.700807,
+    "longitude": -2.520779,
+    "date": "2026-12-24",
+    "appearance": 8,
+    "taste": 8,
+    "drinkingExperience": 9,
+    "price": null,
+    "notes": "Great pub on Christmas Eve.",
+    "photo": null
   }
 ]
