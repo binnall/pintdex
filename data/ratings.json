@@ -26,5 +26,19 @@
     "price": 5.8,
     "notes": "Plastic glass lets it down, but one of the best atmospheres for a pint.",
     "photo": null
+  },
+  {
+    "id": "2026-12-19-handsworth-rugby-club-1d2e",
+    "pubName": "Handsworth Rugby Club",
+    "location": "Walsall, UK",
+    "latitude": 52.56387,
+    "longitude": -1.94849,
+    "date": "2026-12-19",
+    "appearance": 8,
+    "taste": 7,
+    "drinkingExperience": 9.5,
+    "price": 4.4,
+    "notes": "Great pint with great people.",
+    "photo": null
   }
 ]
