@@ -54,5 +54,19 @@
     "price": null,
     "notes": "Great pub on Christmas Eve.",
     "photo": null
+  },
+  {
+    "id": "2026-12-27-the-lord-clifden-f124",
+    "pubName": "The Lord Clifden",
+    "location": "Birmingham, UK",
+    "latitude": 52.49027,
+    "longitude": -1.909134,
+    "date": "2026-12-27",
+    "appearance": 8,
+    "taste": 8,
+    "drinkingExperience": 6,
+    "price": null,
+    "notes": null,
+    "photo": null
   }
 ]
